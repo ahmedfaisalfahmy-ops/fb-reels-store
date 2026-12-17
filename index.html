@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ريلز · مكتبتي</title>
+<meta name="theme-color" content="#0B1624">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B1624;--panel:#0E1B2B;--line:rgba(201,162,39,.22);--gold:#C9A227;--gold-l:#E4C55C;--text:#EAF0F7;--muted:#93A4B8}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Cairo,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100vh;min-height:100dvh}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(180deg,rgba(11,22,36,.98),rgba(11,22,36,.9));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand strong{font-size:19px;letter-spacing:.3px}
+.brand small{display:block;color:var(--muted);font-size:11px;line-height:1.2}
+.tabs{display:flex;gap:6px}
+.tab{border:1px solid var(--line);background:transparent;color:var(--text);font-family:inherit;font-size:13px;padding:8px 14px;border-radius:999px;cursor:pointer}
+.tab.active{background:var(--gold);color:#1A1405;border-color:transparent;font-weight:700}
+main{padding-bottom:40px}
+.lib-head{display:flex;flex-direction:column;gap:8px;padding:12px 12px 4px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--text);font-family:inherit;font-size:12.5px;padding:7px 12px;border-radius:999px;cursor:pointer}
+.chip.on{background:rgba(201,162,39,.16);border-color:var(--gold);color:var(--gold-l);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:10px 12px}
+.card{background:var(--panel);border:1px solid rgba(255,255,255,.05);border-radius:14px;overflow:hidden;cursor:pointer}
+.poster{position:relative;aspect-ratio:9/16;background:linear-gradient(150deg,#1b3149,#0b1624 70%);overflow:hidden}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster .ph-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(201,162,39,.75);font-size:26px}
+.poster .dur{position:absolute;bottom:6px;left:6px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;padding:2px 7px;border-radius:7px}
+.card-body{padding:8px 9px 10px}
+.card-title{font-size:12.5px;font-weight:600;line-height:1.45;max-height:2.9em;overflow:hidden}
+.card-meta{font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-empty{color:var(--muted);text-align:center;padding:40px 20px;font-size:13px}
+/* full screen player */
+.player{position:fixed;inset:0;z-index:40;background:#000;display:none}
+.player.open{display:block}
+.pfeed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.pfeed::-webkit-scrollbar{display:none}
+.slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#000}
+.slide video{width:100%;height:100%;object-fit:contain;background:#000}
+.pmeta{position:absolute;inset:auto 0 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.86),rgba(0,0,0,0));display:flex;flex-direction:column;gap:9px}
+.ptitle{font-size:13.5px;line-height:1.5;font-weight:600;max-height:3.2em;overflow:hidden}
+.prow{display:flex;gap:9px;align-items:center}
+.btn{border:1px solid rgba(201,162,39,.65);background:rgba(14,27,43,.85);color:var(--gold-l);font-family:inherit;font-size:12.5px;padding:9px 13px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-width:64px}
+.btn.on{background:var(--gold);color:#1A1405;border-color:transparent;font-weight:700}
+.pbig{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;border:none;background:rgba(201,162,39,.92);color:#1A1405;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pbig.hide{display:none}
+.pclose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:5;width:42px;height:42px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:19px;cursor:pointer}
+.phint{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:3;font-size:11.5px;color:var(--muted);background:rgba(0,0,0,.45);padding:5px 10px;border-radius:999px}
+.slide.listening::after{content:"استماع · الصوت شغال";position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));left:14px;font-size:11.5px;padding:5px 10px;border-radius:999px;background:rgba(201,162,39,.94);color:#1A1405;font-weight:600}
+.note{color:var(--muted);font-size:12px;text-align:center;padding:10px 16px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><path d="M8 54V26L32 8l24 18v28" fill="none" stroke="#C9A227" stroke-width="4" stroke-linejoin="round"/><rect x="22" y="34" width="9" height="9" fill="#C9A227"/><rect x="35" y="34" width="9" height="9" fill="#C9A227"/></svg>
+    <div><strong>ريلز</strong><small id="count">…</small></div>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" id="tab-lib" type="button">مكتبتي</button>
+    <button class="tab" id="tab-feed" type="button">الفيد</button>
+  </nav>
+</header>
+
+<main>
+  <section id="view-lib">
+    <div class="lib-head">
+      <div class="chips" id="cats"></div>
+      <div class="chips" id="langs"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="lib-empty" id="empty" hidden>مفيش ريلز في القسم ده.</p>
+  </section>
+</main>
+
+<div class="player" id="player">
+  <div class="pfeed" id="pfeed"></div>
+  <button class="pclose" id="pclose" type="button" aria-label="رجوع">→</button>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let REELS = [];
+let cat = '__all__', lang = '__all__';
+const orders = {};
+let player = { list: [], container: null, observer: null };
+
+function fmtDur(s) { s = Math.round(s || 0); if (!s) return ''; const m = Math.floor(s / 60), r = s % 60; return m + ':' + String(r).padStart(2, '0'); }
+function esc(t) { return (t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function langGroup(r) { const v = (r.lang || '').toLowerCase(); if (!v) return 'other'; return v.indexOf('ar') === 0 ? 'ar' : 'other'; }
+
+function shuffled(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function ordered(key, list) {
+  if (!orders[key]) orders[key] = shuffled(list.map(r => r.id));
+  const rank = new Map(orders[key].map((id, i) => [id, i]));
+  return list.slice().sort((a, b) => (rank.has(a.id) ? rank.get(a.id) : 1e9) - (rank.has(b.id) ? rank.get(b.id) : 1e9));
+}
+function inCat(r) { return cat === '__all__' || (r.cat || 'متنوّع') === cat; }
+function inLang(r) { return lang === '__all__' || langGroup(r) === lang; }
+function visible() { return REELS.filter(r => inCat(r) && inLang(r)); }
+function arabicFirst(list) { return list.filter(r => langGroup(r) === 'ar').concat(list.filter(r => langGroup(r) !== 'ar')); }
+
+function renderChips() {
+  const counts = {};
+  REELS.forEach(r => { const c = r.cat || 'متنوّع'; counts[c] = (counts[c] || 0) + 1; });
+  const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  $('#cats').innerHTML = [`<button class="chip ${cat === '__all__' ? 'on' : ''}" data-cat="__all__">الكل (${REELS.length})</button>`]
+    .concat(cats.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts[c]})</button>`)).join('');
+  $('#langs').innerHTML = [['__all__', 'كل اللغات'], ['ar', 'عربي'], ['other', 'أجنبي']]
+    .map(([k, label]) => `<button class="chip ${lang === k ? 'on' : ''}" data-lang="${k}">${label}</button>`).join('');
+  $('#cats').querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => {
+    cat = b.dataset.cat; delete orders['feed|' + cat]; renderChips(); renderGrid();
+  }));
+  $('#langs').querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    lang = b.dataset.lang; renderChips(); renderGrid();
+  }));
+}
+
+function card(r) {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `
+    <div class="poster">
+      ${r.poster ? `<img src="${esc(r.poster)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+      <span class="ph-glyph">▶</span>
+      ${r.dur ? `<span class="dur">${fmtDur(r.dur)}</span>` : ''}
+    </div>
+    <div class="card-body">
+      <div class="card-title">${esc(r.title || 'ريل')}</div>
+      <div class="card-meta">${esc(r.author || '')}${r.cat ? ' · ' + esc(r.cat) : ''}</div>
+    </div>`;
+  el.addEventListener('click', () => {
+    const list = arabicFirst(ordered('lib|' + cat + '|' + lang, visible()));
+    openPlayer(list, list.findIndex(x => x.id === r.id));
+  });
+  return el;
+}
+
+function renderGrid() {
+  const grid = $('#grid');
+  const list = arabicFirst(ordered('lib|' + cat + '|' + lang, visible()));
+  grid.innerHTML = '';
+  list.forEach(r => grid.appendChild(card(r)));
+  $('#empty').hidden = list.length > 0;
+}
+
+function buildSlide(r, withHint) {
+  const slide = document.createElement('section');
+  slide.className = 'slide';
+  slide._reel = r;
+  slide.innerHTML = `
+    <video src="${esc(r.video)}" playsinline loop preload="metadata" muted></video>
+    <div class="pmeta">
+      <div class="ptitle">${esc(r.title || 'ريل')}</div>
+      <div class="prow">
+        <button class="btn listen-btn" type="button" aria-pressed="false">استمع</button>
+        <a class="btn" href="${esc(r.video)}" download>حفظ</a>
+      </div>
+    </div>
+    ${withHint ? '<span class="phint">اسحب لفوق للريل اللي بعده</span>' : ''}
+    <button class="pbig" type="button" aria-label="تشغيل">▶</button>`;
+  const video = slide.querySelector('video');
+  const big = slide.querySelector('.pbig');
+  const play = () => {
+    if (listening && listenSlide === slide) { backToVideo(slide); return; }
+    video.muted = false;
+    video.play().then(() => big.classList.add('hide')).catch(() => { video.muted = true; video.play().then(() => big.classList.add('hide')).catch(() => {}); });
+  };
+  big.addEventListener('click', play);
+  video.addEventListener('click', () => { if (video.paused) play(); else { video.pause(); big.classList.remove('hide'); } });
+  video.addEventListener('play', () => {
+    const box = slide.parentNode;
+    if (box && box.getBoundingClientRect) {
+      const a = slide.getBoundingClientRect(), b = box.getBoundingClientRect();
+      const overlap = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (!(overlap > 0 && overlap / Math.min(a.height || 1, b.height || 1) > 0.15)) { video.pause(); return; }
+    }
+    big.classList.add('hide');
+    setNowPlaying(video, r, box);
+  });
+  video.addEventListener('pause', () => { big.classList.remove('hide'); syncState(); });
+  video.addEventListener('timeupdate', pushPosition);
+  slide.querySelector('.listen-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (listening && listenSlide === slide) backToVideo(slide); else startListen(slide);
+  });
+  return slide;
+}
+
+function mount(container, list, withHint) {
+  container.innerHTML = '';
+  list.forEach((r, i) => container.appendChild(buildSlide(r, withHint && i === 0)));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(en => {
+      if (document.hidden) return;
+      const v = en.target.querySelector('video');
+      if (!v) return;
+      if (!(en.isIntersecting && en.intersectionRatio > 0.6)) {
+        v.pause();
+        if (listening && listenSlide === en.target) stopListen();
+      }
+    });
+  }, { root: container, threshold: [0, 0.6, 1] });
+  container.querySelectorAll('.slide').forEach(s => obs.observe(s));
+  return obs;
+}
+
+function openPlayer(list, startIndex) {
+  if (!list.length) return;
+  const feed = $('#pfeed');
+  if (player.observer) { player.observer.disconnect(); player.observer = null; }
+  player.list = list;
+  $('#player').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  player.observer = mount(feed, list, true);
+  player.container = feed;
+  if (startIndex > 0) {
+    const slide = feed.querySelectorAll('.slide')[startIndex];
+    if (slide) feed.scrollTop = slide.offsetTop;
+  }
+  try { history.pushState({ reels: 'player' }, ''); } catch (e) {}
+}
+
+function closePlayer() {
+  const feed = $('#pfeed');
+  feed.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+  feed.innerHTML = '';
+  if (player.observer) { player.observer.disconnect(); player.observer = null; }
+  stopListen();
+  clearNowPlaying();
+  $('#player').classList.remove('open');
+  document.body.style.overflow = '';
+}
+$('#pclose').addEventListener('click', () => { if (!(history.state && history.state.reels === 'player') || true) history.back(); });
+window.addEventListener('popstate', () => { if ($('#player').classList.contains('open')) closePlayer(); });
+
+/* ---- feed tab: one long shuffled queue ---- */
+let feedOpen = false;
+$('#tab-feed').addEventListener('click', () => {
+  if ($('#player').classList.contains('open')) return;
+  const list = arabicFirst(ordered('feed|' + cat, REELS.filter(inLang)));
+  openPlayer(list, 0);
+});
+$('#tab-lib').addEventListener('click', () => { if ($('#player').classList.contains('open')) closePlayer(); });
+
+/* ---- media session + listen mode ---- */
+const MS = ('mediaSession' in navigator) ? navigator.mediaSession : null;
+let nowPlaying = null, listening = false, listenSlide = null, listenEl = null, handlersOn = false;
+
+function pushPosition() {
+  if (!MS || !MS.setPositionState || !nowPlaying) return;
+  const m = nowPlaying.el || nowPlaying.video;
+  if (!m || !isFinite(m.duration) || m.duration <= 0) return;
+  try { MS.setPositionState({ duration: m.duration, playbackRate: m.playbackRate || 1, position: Math.min(Math.max(m.currentTime, 0), m.duration) }); } catch (e) {}
+}
+function syncState() {
+  if (!MS) return;
+  const m = nowPlaying && (nowPlaying.el || nowPlaying.video);
+  try { MS.playbackState = m && !m.paused ? 'playing' : 'paused'; } catch (e) {}
+}
+function setNowPlaying(video, reel, container, mediaEl) {
+  nowPlaying = { video, el: mediaEl || video, reel, container: container || null };
+  if (MS) {
+    try {
+      MS.metadata = new MediaMetadata({
+        title: reel.title || 'ريل', artist: reel.author || 'ريلز', album: reel.cat || 'ريلز',
+        artwork: reel.poster ? [{ src: reel.poster, sizes: '360x640', type: 'image/jpeg' }] : []
+      });
+    } catch (e) {}
+  }
+  pushPosition(); syncState();
+}
+function clearNowPlaying() {
+  nowPlaying = null;
+  if (MS) { try { MS.metadata = null; MS.playbackState = 'none'; } catch (e) {} }
+}
+function seekBy(d) {
+  const m = nowPlaying && (nowPlaying.el || nowPlaying.video);
+  if (!m) return;
+  m.currentTime = Math.max(0, Math.min(isFinite(m.duration) ? m.duration : m.currentTime + Math.abs(d), m.currentTime + d));
+  pushPosition();
+}
+function stepSlide(delta) {
+  if (!nowPlaying || !nowPlaying.container) return;
+  const box = nowPlaying.container;
+  const slides = Array.from(box.querySelectorAll('.slide'));
+  const at = slides.findIndex(s => s.contains(nowPlaying.video));
+  const target = slides[at + delta];
+  if (at < 0 || !target) return;
+  const v = target.querySelector('video');
+  if (!v) return;
+  const wasListening = listening;
+  nowPlaying.video.pause();
+  stopListen();
+  setNowPlaying(v, target._reel, box);
+  try { target.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { box.scrollTop = target.offsetTop; }
+  if (wasListening) { startListen(target); return; }
+  v.muted = false;
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+}
+function installHandlers() {
+  if (!MS || handlersOn) return;
+  handlersOn = true;
+  const on = (a, fn) => { try { MS.setActionHandler(a, fn); } catch (e) {} };
+  on('play', () => { if (nowPlaying) (nowPlaying.el || nowPlaying.video).play().catch(() => {}); });
+  on('pause', () => { if (nowPlaying) (nowPlaying.el || nowPlaying.video).pause(); });
+  on('stop', () => { if (nowPlaying) (nowPlaying.el || nowPlaying.video).pause(); });
+  on('seekbackward', (d) => seekBy(-((d && d.seekOffset) || 10)));
+  on('seekforward', (d) => seekBy((d && d.seekOffset) || 10));
+  on('seekto', (d) => { const m = nowPlaying && (nowPlaying.el || nowPlaying.video); if (m && d && d.seekTime != null) { m.currentTime = d.seekTime; pushPosition(); } });
+  on('nexttrack', () => stepSlide(1));
+  on('previoustrack', () => stepSlide(-1));
+}
+installHandlers();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  document.querySelectorAll('video').forEach(v => { if (!v.paused && (!nowPlaying || v !== nowPlaying.video)) v.pause(); });
+});
+
+function ensureAudio() {
+  if (!listenEl) {
+    listenEl = document.createElement('audio');
+    listenEl.preload = 'auto';
+    listenEl.style.display = 'none';
+    document.body.appendChild(listenEl);
+    listenEl.addEventListener('timeupdate', pushPosition);
+    listenEl.addEventListener('playing', syncState);
+    listenEl.addEventListener('pause', syncState);
+  }
+  return listenEl;
+}
+function listenLabel(slide, on) {
+  const b = slide.querySelector('.listen-btn');
+  if (b) { b.textContent = on ? 'فيديو' : 'استمع'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  slide.classList.toggle('listening', !!on);
+}
+function stopListen() {
+  if (listenEl) { try { listenEl.pause(); } catch (e) {} listenEl.removeAttribute('src'); try { listenEl.load(); } catch (e) {} }
+  if (listenSlide) listenLabel(listenSlide, false);
+  listening = false; listenSlide = null;
+}
+function startListen(slide) {
+  const video = slide.querySelector('video');
+  const reel = slide._reel;
+  if (!video || !reel) return;
+  stopListen();
+  const el = ensureAudio();
+  const at = video.currentTime || 0;
+  el.addEventListener('loadedmetadata', () => { try { el.currentTime = at; } catch (e) {} }, { once: true });
+  el.src = reel.video;
+  video.muted = true;
+  video.pause();
+  listening = true; listenSlide = slide;
+  listenLabel(slide, true);
+  setNowPlaying(video, reel, slide.parentNode, el);
+  el.play().then(() => { setNowPlaying(video, reel, slide.parentNode, el); }).catch(() => {
+    stopListen();
+    alert('مش قادر أشغّل الصوت لوحده في المتصفح ده. جرّب تشغيل الفيديو.');
+  });
+}
+function backToVideo(slide) {
+  const at = listenEl ? listenEl.currentTime : 0;
+  stopListen();
+  const video = slide.querySelector('video');
+  if (!video) return;
+  video.muted = false;
+  if (isFinite(at) && at > 0) { try { video.currentTime = at; } catch (e) {} }
+  video.play().catch(() => {});
+  setNowPlaying(video, slide._reel, slide.parentNode, video);
+}
+
+/* ---- boot ---- */
+fetch('data.json', { cache: 'no-store' })
+  .then(r => r.json())
+  .then(d => {
+    REELS = (d.reels || []).map(r => ({ ...r, cat: (r.cat === 'عطور' ? 'متنوّع' : r.cat) }));
+    $('#count').textContent = REELS.length + ' ريل · من غير سيرفر';
+    renderChips(); renderGrid();
+  })
+  .catch(() => { $('#count').textContent = 'مش قادر أقرأ المكتبة'; });
+</script>
+</body>
+</html>
