@@ -1,0 +1,38 @@
+name: retry
+
+on:
+  schedule:
+    - cron: '30 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install tools
+        run: |
+          pip install --quiet "yt-dlp==2026.10.21"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: retry the ones that failed
+        run: python collect.py --retry-only
+      - name: commit the index
+        if: always()
+        run: |
+          git config user.name "reels-bot"
+          git config user.email "reels-bot@users.noreply.github.com"
+          git add data.json queue.json status.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "retry $(date -u +%Y-%m-%dT%H:%M) [skip collect]"
+          git push

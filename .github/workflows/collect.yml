@@ -1,0 +1,59 @@
+name: collect
+
+on:
+  push:
+    paths: ['queue.json']
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8,20 * * *'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip collect]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install tools
+        run: |
+          pip install --quiet "yt-dlp==2026.10.21"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: fetch queued reels
+        run: python collect.py
+      - name: commit the index
+        if: always()
+        run: |
+          git config user.name "reels-bot"
+          git config user.email "reels-bot@users.noreply.github.com"
+          git add data.json queue.json status.json
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git commit -m "collect $(date -u +%Y-%m-%dT%H:%M) [skip collect]"
+          git push
+      - name: open an issue when a reel failed
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let status = {};
+            try { status = JSON.parse(fs.readFileSync('status.json', 'utf8')); } catch (e) {}
+            const bad = Object.entries(status.items || {}).filter(([, v]) => v && v.ok === false);
+            if (!bad.length) return;
+            const body = bad.map(([k, v]) => `- ${k}: ${(v.error || 'failed').slice(0, 300)}`).join('\n');
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'التجميع محتاج تدخّل',
+              body: 'روابط فشلت في آخر تشغيل:\n\n' + body,
+            });
