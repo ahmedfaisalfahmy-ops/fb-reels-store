@@ -32,10 +32,4 @@ jobs:
         run: python collect.py --retry-only
       - name: commit the index
         if: always()
-        run: |
-          git config user.name "reels-bot"
-          git config user.email "reels-bot@users.noreply.github.com"
-          git add data.json queue.json status.json
-          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git commit -m "retry $(date -u +%Y-%m-%dT%H:%M) [skip collect]"
-          git push
+        run: python merge_push.py

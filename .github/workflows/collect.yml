@@ -36,13 +36,7 @@ jobs:
         run: python collect.py
       - name: commit the index
         if: always()
-        run: |
-          git config user.name "reels-bot"
-          git config user.email "reels-bot@users.noreply.github.com"
-          git add data.json queue.json status.json
-          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
-          git commit -m "collect $(date -u +%Y-%m-%dT%H:%M) [skip collect]"
-          git push
+        run: python merge_push.py
       - name: open an issue when a reel failed
         if: failure()
         uses: actions/github-script@v7
