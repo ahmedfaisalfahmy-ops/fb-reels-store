@@ -80,7 +80,13 @@ def main():
         if git("diff", "--cached", "--quiet").returncode == 0:
             print("nothing changed")
             return 0
-        git("commit", "-m", "collect %s [skip collect]" % time.strftime("%Y-%m-%dT%H:%M"))
+        commit = git("-c", "user.name=reels-bot",
+                     "-c", "user.email=reels-bot@users.noreply.github.com",
+                     "commit", "-m", "collect %s [skip collect]" % time.strftime("%Y-%m-%dT%H:%M"))
+        if commit.returncode != 0:
+            print("commit failed (attempt %d): %s" % (attempt, (commit.stderr or commit.stdout).strip()[:300]))
+            time.sleep(3)
+            continue
         push = git("push", "origin", "HEAD:main")
         if push.returncode == 0:
             print("pushed on attempt %d" % attempt)
