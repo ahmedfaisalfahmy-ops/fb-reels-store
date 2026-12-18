@@ -22,7 +22,8 @@ UPLOAD = "https://uploads.github.com"
 QUEUE = Path("queue.json")
 STATUS = Path("status.json")
 DATA = Path("data.json")
-MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN", "15"))
+MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN", "40"))
+MAX_RUN_SECONDS = int(os.environ.get("MAX_RUN_SECONDS", "1800"))  # stop starting new work after 30 min
 MAX_MB = int(os.environ.get("MAX_MB", "400"))
 RETRY_ONLY = "--retry-only" in sys.argv
 RETRY_AFTER_MIN = int(os.environ.get("RETRY_AFTER_MIN", "120"))
@@ -124,7 +125,7 @@ def download(url, workdir):
     if is_direct(url):
         dest = workdir / "direct.mp4"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as f:
+        with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
             while True:
                 chunk = r.read(1 << 16)
                 if not chunk:
@@ -136,7 +137,7 @@ def download(url, workdir):
            "--retries", "3", "-f", "b[width<=720]/hd/sd/bv*[width<=720]+ba/b",
            "--max-filesize", "%dM" % MAX_MB, "--merge-output-format", "mp4",
            "--print-json", "-o", out_tmpl, url]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
     meta = {}
     for line in (p.stdout or "").splitlines():
         line = line.strip()
@@ -234,8 +235,13 @@ def main():
         todo.append(it)
     todo = todo[:MAX_PER_RUN]
     log("queue %d, to fetch %d (retry-only=%s)" % (len(items), len(todo), RETRY_ONLY))
+    run_started = time.time()
     failures = 0
     for it in todo:
+        if time.time() - run_started > MAX_RUN_SECONDS:
+            log("stopping early after %d minutes; the rest stay queued for the next run"
+                % int((time.time() - run_started) / 60))
+            break
         url = it.get("url", "")
         rid = reel_id(url) or it.get("rid") or ""
         tag = "reel-" + (rid or str(int(now)))
