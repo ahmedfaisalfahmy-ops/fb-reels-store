@@ -237,6 +237,7 @@ def main():
     log("queue %d, to fetch %d (retry-only=%s)" % (len(items), len(todo), RETRY_ONLY))
     run_started = time.time()
     failures = 0
+    completed = []
     for it in todo:
         if time.time() - run_started > MAX_RUN_SECONDS:
             log("stopping early after %d minutes; the rest stay queued for the next run"
@@ -254,6 +255,7 @@ def main():
                 it["state"] = "done"
                 it["result"] = "already stored"
                 status["items"][rid or url] = {"ok": True, "note": "already stored", "at": int(now)}
+                completed.append(rid or url)
                 continue
             work = Path("work") / (rid or str(int(now)))
             work.mkdir(parents=True, exist_ok=True)
@@ -280,6 +282,7 @@ def main():
                 upload_asset(rel["id"], "%s.jpg" % (rid or tag), poster, "image/jpeg")
             it["state"] = "done"
             it["result"] = "stored"
+            completed.append(rid or url)
             status["items"][rid or url] = {"ok": True, "title": meta["title"][:120],
                                            "seconds": round(time.time() - started, 1), "at": int(now)}
             log("stored %s (%.1fs)" % (tag, time.time() - started))
@@ -297,6 +300,7 @@ def main():
     queue["items"] = [i for i in items if i.get("state") != "done"]
     status["last_run"] = int(now)
     status["failures"] = failures
+    status["completed"] = completed
     save_json(QUEUE, queue)
     save_json(STATUS, status)
     rebuild_index()
