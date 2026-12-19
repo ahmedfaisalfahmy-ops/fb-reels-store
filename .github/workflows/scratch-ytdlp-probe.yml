@@ -43,6 +43,7 @@ jobs:
       - name: Metadata-only player probe
         if: env.PROBE != 'warp-default'
         run: |
+          set +e
           set -u
           start=$(date +%s)
           if [ "$PROBE" = "default" ]; then
