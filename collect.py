@@ -44,10 +44,12 @@ PROFILES = {
         "max_mb": int(os.environ.get("EPISODES_MAX_MB", "900")),
         "item_seconds": int(os.environ.get("EPISODES_ITEM_SECONDS", "1800")),
         "run_seconds": int(os.environ.get("EPISODES_RUN_SECONDS", "7200")),
-        # Long uploads offer 720p only as separate streams, and the only muxed file at or
-        # below 720p is 360p. So ask for 720p AVC video plus AAC audio and merge them, then
-        # fall back to any <=720p pair, then to a progressive file.
+        # iPhone playback decides this: H.264 first, AV1 only when no H.264 path exists.
+        # 1) 720p-or-under H.264 video + AAC audio, merged. 2) else the muxed progressive
+        # file (Facebook's hd/sd, which is where the H.264 copy lives on long uploads that
+        # offer only AV1 as separate streams). 3) else the best pair under 720p, any codec.
         "format": ("bv*[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]"
+                   "/b[width<=720]/hd/sd"
                    "/bv*[height<=720]+ba/b[height<=720]"),
     },
 }
