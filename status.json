@@ -560,9 +560,69 @@
    "title": "جوزي خسر قضيته وعايز يبيع شقتنا ويحط الفلوس في البنك 😱 وأنا بعترف إني زوجة حقنة رد أسامة منير 🔥",
    "seconds": 6.9,
    "at": 1797691807
+  },
+  "ZGLqnAn5cAQ": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "9S4LEQGB9aY": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "duZQtFkTtVY": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "Rdd4fkUTBu4": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "hKDMRF5zQsQ": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "wnLiZ_q_cNI": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "_18BURiJliw": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "Qsa63Lg3RZQ": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "y8WrlXvALYk": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
+  },
+  "UEFpqux8_bc": {
+   "ok": false,
+   "error": "from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting YouTube cookies ",
+   "at": 1797694057,
+   "attempts": 1
   }
  },
- "last_run": 1797693581,
- "failures": 0,
+ "last_run": 1797694057,
+ "failures": 10,
  "completed": []
 }
