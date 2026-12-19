@@ -80,7 +80,7 @@ main{padding-bottom:40px}
       <div class="chips" id="langs"></div>
     </div>
     <div class="grid" id="grid"></div>
-    <p class="lib-empty" id="empty" hidden>مفيش ريلز في القسم ده.</p>
+    <p class="lib-empty" id="empty" hidden>مفيش ريلز في القسم ده لسه.</p>
   </section>
 </main>
 
@@ -115,10 +115,15 @@ function inLang(r) { return lang === '__all__' || langGroup(r) === lang; }
 function visible() { return REELS.filter(r => inCat(r) && inLang(r)); }
 function arabicFirst(list) { return list.filter(r => langGroup(r) === 'ar').concat(list.filter(r => langGroup(r) !== 'ar')); }
 
+/* Category chips always include these, even with zero reels, so a new category shows up
+   before its first reel. categories.json overrides this list; keep the two in sync. */
+let DEFAULT_CATS = ['قرآن','أفلام مترجمة','أفلام عربية','أفلام أجنبية','مسلسلات','كوميدي','رياضة','معلومات عامة','تقنية','AI','تسويق','تشطيبات','دين','أماكن','جرائم وقضايا','مناسبات','نصائح','أسامة منير','متنوّع'];
+
 function renderChips() {
   const counts = {};
   REELS.forEach(r => { const c = r.cat || 'متنوّع'; counts[c] = (counts[c] || 0) + 1; });
   const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  DEFAULT_CATS.forEach(c => { if (!(c in counts)) cats.push(c); });
   $('#cats').innerHTML = [`<button class="chip ${cat === '__all__' ? 'on' : ''}" data-cat="__all__">الكل (${REELS.length})</button>`]
     .concat(cats.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts[c]})</button>`)).join('');
   $('#langs').innerHTML = [['__all__', 'كل اللغات'], ['ar', 'عربي'], ['other', 'أجنبي']]
@@ -390,7 +395,10 @@ fetch('data.json', { cache: 'no-store' })
   .then(d => {
     REELS = (d.reels || []).map(r => ({ ...r, cat: (r.cat === 'عطور' ? 'متنوّع' : r.cat) }));
     $('#count').textContent = REELS.length + ' ريل · من غير سيرفر';
-    renderChips(); renderGrid();
+    fetch('categories.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null).then(c => {
+      if (c && Array.isArray(c.categories) && c.categories.length) DEFAULT_CATS = c.categories.slice();
+      renderChips(); renderGrid();
+    });
   })
   .catch(() => { $('#count').textContent = 'مش قادر أقرأ المكتبة'; });
 </script>
