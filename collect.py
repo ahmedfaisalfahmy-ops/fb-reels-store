@@ -36,12 +36,19 @@ PROFILES = {
         "max_mb": int(os.environ.get("MAX_MB", "400")),
         "item_seconds": int(os.environ.get("ITEM_SECONDS", "300")),
         "run_seconds": int(os.environ.get("MAX_RUN_SECONDS", "1800")),
+        # A short reel usually has a muxed progressive file; taking it avoids a merge.
+        "format": "b[width<=720]/hd/sd/bv*[width<=720]+ba/b",
     },
     "episodes": {
         "per_run": int(os.environ.get("EPISODES_PER_RUN", "12")),
         "max_mb": int(os.environ.get("EPISODES_MAX_MB", "900")),
         "item_seconds": int(os.environ.get("EPISODES_ITEM_SECONDS", "1800")),
         "run_seconds": int(os.environ.get("EPISODES_RUN_SECONDS", "7200")),
+        # Long uploads offer 720p only as separate streams, and the only muxed file at or
+        # below 720p is 360p. So ask for 720p AVC video plus AAC audio and merge them, then
+        # fall back to any <=720p pair, then to a progressive file.
+        "format": ("bv*[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]"
+                   "/bv*[height<=720]+ba/b[height<=720]"),
     },
 }
 EPISODE_WORDS = ("episode", "episodes", "long", "full", "حلقة", "حلقات")
@@ -139,7 +146,7 @@ def make_poster(video, out):
     return out
 
 
-def download(url, workdir, max_mb=400, item_seconds=300):
+def download(url, workdir, max_mb=400, item_seconds=300, fmt="b[width<=720]/hd/sd/bv*[width<=720]+ba/b"):
     """Direct media URL or a Facebook page URL; returns (video_path, meta)."""
     if is_direct(url):
         dest = workdir / "direct.mp4"
@@ -153,7 +160,7 @@ def download(url, workdir, max_mb=400, item_seconds=300):
         return dest, {}
     out_tmpl = str(workdir / "%(id)s.%(ext)s")
     cmd = [sys.executable, "-m", "yt_dlp", "--no-warnings", "--no-playlist", "--socket-timeout", "25",
-           "--retries", "3", "-f", "b[width<=720]/hd/sd/bv*[width<=720]+ba/b",
+           "--retries", "3", "-f", fmt,
            "--max-filesize", "%dM" % max_mb, "--merge-output-format", "mp4",
            "--print-json", "-o", out_tmpl, url]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=item_seconds)
@@ -302,7 +309,7 @@ def main():
                 continue
             work = Path("work") / (rid or str(int(now)))
             work.mkdir(parents=True, exist_ok=True)
-            video, meta = download(url, work, profile["max_mb"], profile["item_seconds"])
+            video, meta = download(url, work, profile["max_mb"], profile["item_seconds"], profile["format"])
             poster = make_poster(video, work / "poster.jpg")
             meta = {
                 "title": meta.get("title") or it.get("title") or "",
