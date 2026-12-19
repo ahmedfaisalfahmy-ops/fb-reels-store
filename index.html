@@ -125,7 +125,7 @@ function renderChips() {
   const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
   DEFAULT_CATS.forEach(c => { if (!(c in counts)) cats.push(c); });
   $('#cats').innerHTML = [`<button class="chip ${cat === '__all__' ? 'on' : ''}" data-cat="__all__">الكل (${REELS.length})</button>`]
-    .concat(cats.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts[c]})</button>`)).join('');
+    .concat(cats.map(c => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)} (${counts[c] || 0})</button>`)).join('');
   $('#langs').innerHTML = [['__all__', 'كل اللغات'], ['ar', 'عربي'], ['other', 'أجنبي']]
     .map(([k, label]) => `<button class="chip ${lang === k ? 'on' : ''}" data-lang="${k}">${label}</button>`).join('');
   $('#cats').querySelectorAll('[data-cat]').forEach(b => b.addEventListener('click', () => {
