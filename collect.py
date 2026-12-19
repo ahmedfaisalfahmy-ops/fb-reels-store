@@ -22,10 +22,29 @@ UPLOAD = "https://uploads.github.com"
 QUEUE = Path("queue.json")
 STATUS = Path("status.json")
 DATA = Path("data.json")
-MAX_PER_RUN = int(os.environ.get("MAX_PER_RUN", "40"))
-MAX_RUN_SECONDS = int(os.environ.get("MAX_RUN_SECONDS", "1800"))  # stop starting new work after 30 min
-MAX_MB = int(os.environ.get("MAX_MB", "400"))
 RETRY_ONLY = "--retry-only" in sys.argv
+
+# Limits are per batch kind. A normal reel batch keeps the small, fast profile it has
+# always had; an episode batch (long videos) gets the large profile. The queue says which
+# kind it is, so the episode numbers never slow the reel pipeline down.
+#   queue.json: {"kind": "episodes", "items": [...]}   (batch default, optional)
+#   item:       {"kind": "episode", ...}               (overrides the batch default)
+# Anything missing or unrecognised is treated as a reel.
+PROFILES = {
+    "reels": {
+        "per_run": int(os.environ.get("MAX_PER_RUN", "40")),
+        "max_mb": int(os.environ.get("MAX_MB", "400")),
+        "item_seconds": int(os.environ.get("ITEM_SECONDS", "300")),
+        "run_seconds": int(os.environ.get("MAX_RUN_SECONDS", "1800")),
+    },
+    "episodes": {
+        "per_run": int(os.environ.get("EPISODES_PER_RUN", "12")),
+        "max_mb": int(os.environ.get("EPISODES_MAX_MB", "900")),
+        "item_seconds": int(os.environ.get("EPISODES_ITEM_SECONDS", "1800")),
+        "run_seconds": int(os.environ.get("EPISODES_RUN_SECONDS", "7200")),
+    },
+}
+EPISODE_WORDS = ("episode", "episodes", "long", "full", "حلقة", "حلقات")
 RETRY_AFTER_MIN = int(os.environ.get("RETRY_AFTER_MIN", "120"))
 MAX_ATTEMPTS = int(os.environ.get("MAX_ATTEMPTS", "4"))
 RID_RE = re.compile(r"(?:/reel/|/reels/|/videos/)(\d{8,25})|[?&]v=(\d{8,25})")
@@ -99,7 +118,7 @@ def make_poster(video, out):
         cand = out.with_name("%s.c%d.jpg" % (out.stem, i))
         try:
             subprocess.run(["ffmpeg", "-y", "-ss", "%.2f" % t, "-i", str(video), "-frames:v", "1",
-                            "-vf", "scale=360:-2", "-q:v", "6", str(cand)], capture_output=True, timeout=90)
+                            "-vf", "scale=360:-2", "-q:v", "6", str(cand)], capture_output=True, timeout=180)
         except Exception:
             continue
         if not cand.exists() or cand.stat().st_size == 0:
@@ -120,12 +139,12 @@ def make_poster(video, out):
     return out
 
 
-def download(url, workdir):
+def download(url, workdir, max_mb=400, item_seconds=300):
     """Direct media URL or a Facebook page URL; returns (video_path, meta)."""
     if is_direct(url):
         dest = workdir / "direct.mp4"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
+        with urllib.request.urlopen(req, timeout=max(120, min(item_seconds, 600))) as r, open(dest, "wb") as f:
             while True:
                 chunk = r.read(1 << 16)
                 if not chunk:
@@ -135,9 +154,9 @@ def download(url, workdir):
     out_tmpl = str(workdir / "%(id)s.%(ext)s")
     cmd = [sys.executable, "-m", "yt_dlp", "--no-warnings", "--no-playlist", "--socket-timeout", "25",
            "--retries", "3", "-f", "b[width<=720]/hd/sd/bv*[width<=720]+ba/b",
-           "--max-filesize", "%dM" % MAX_MB, "--merge-output-format", "mp4",
+           "--max-filesize", "%dM" % max_mb, "--merge-output-format", "mp4",
            "--print-json", "-o", out_tmpl, url]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=item_seconds)
     meta = {}
     for line in (p.stdout or "").splitlines():
         line = line.strip()
@@ -216,12 +235,18 @@ def rebuild_index():
     return len(reels)
 
 
-def main():
-    queue = load_json(QUEUE, {"items": []})
-    status = load_json(STATUS, {"items": {}, "last_run": 0})
-    items = queue.get("items", [])
-    now = time.time()
-    todo = []
+def kind_of(value):
+    """'episodes' for a long-form batch, 'reels' for anything else."""
+    return "episodes" if str(value or "").strip().lower() in EPISODE_WORDS else "reels"
+
+
+def item_kind(item, batch_kind):
+    return kind_of(item.get("kind") or item.get("type") or batch_kind)
+
+
+def select_todo(items, now, batch_kind=None):
+    """Items this run may start, each with its kind, capped per kind."""
+    picked, counts = [], {"reels": 0, "episodes": 0}
     for it in items:
         if it.get("state") == "done":
             continue
@@ -232,14 +257,32 @@ def main():
                 continue
         if (it.get("attempts") or 0) >= MAX_ATTEMPTS:
             continue
-        todo.append(it)
-    todo = todo[:MAX_PER_RUN]
-    log("queue %d, to fetch %d (retry-only=%s)" % (len(items), len(todo), RETRY_ONLY))
+        kind = item_kind(it, batch_kind)
+        if counts[kind] >= PROFILES[kind]["per_run"]:
+            continue
+        counts[kind] += 1
+        picked.append((it, kind))
+    return picked
+
+
+def main():
+    queue = load_json(QUEUE, {"items": []})
+    status = load_json(STATUS, {"items": {}, "last_run": 0})
+    items = queue.get("items", [])
+    now = time.time()
+    todo = select_todo(items, now, queue.get("kind") or queue.get("batch"))
+    run_seconds = max([PROFILES[k]["run_seconds"] for _, k in todo] or [PROFILES["reels"]["run_seconds"]])
+    kinds = {}
+    for _, k in todo:
+        kinds[k] = kinds.get(k, 0) + 1
+    log("queue %d, to fetch %d %s (retry-only=%s, run budget %d min)"
+        % (len(items), len(todo), kinds, RETRY_ONLY, run_seconds // 60))
     run_started = time.time()
     failures = 0
     completed = []
-    for it in todo:
-        if time.time() - run_started > MAX_RUN_SECONDS:
+    for it, kind in todo:
+        profile = PROFILES[kind]
+        if time.time() - run_started > run_seconds:
             log("stopping early after %d minutes; the rest stay queued for the next run"
                 % int((time.time() - run_started) / 60))
             break
@@ -259,7 +302,7 @@ def main():
                 continue
             work = Path("work") / (rid or str(int(now)))
             work.mkdir(parents=True, exist_ok=True)
-            video, meta = download(url, work)
+            video, meta = download(url, work, profile["max_mb"], profile["item_seconds"])
             poster = make_poster(video, work / "poster.jpg")
             meta = {
                 "title": meta.get("title") or it.get("title") or "",
