@@ -1494,7 +1494,7 @@
   "938570382484966": {
    "ok": false,
    "error": "ERROR: [facebook] 938570382484966: Cannot parse data; please report this issue on  https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using  yt-dlp -U ",
-   "at": 1797801680,
+   "at": 1797800950,
    "attempts": 1
   },
   "2424619184615844": {
@@ -1571,13 +1571,12 @@
   },
   "891425477384584": {
    "ok": true,
-   "title": "أسئلة معلومات عامة 8",
-   "seconds": 5.7,
-   "at": 1797801680
+   "note": "already stored",
+   "at": 1797801752
   }
  },
- "last_run": 1797801680,
- "failures": 1,
+ "last_run": 1797801752,
+ "failures": 0,
  "completed": [
   "891425477384584"
  ]
