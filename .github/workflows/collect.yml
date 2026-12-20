@@ -45,7 +45,7 @@ jobs:
             const fs = require('fs');
             let status = {};
             try { status = JSON.parse(fs.readFileSync('status.json', 'utf8')); } catch (e) {}
-            const since = status.last_run || 0;
+            const since = status.run_started || status.last_run || 0;
             const bad = Object.entries(status.items || {}).filter(([, v]) => v && v.ok === false && (v.at || 0) >= since);
             if (!bad.length) return;
             const body = bad.map(([k, v]) => `- ${k}: ${(v.error || 'failed').slice(0, 300)}`).join('\n');
