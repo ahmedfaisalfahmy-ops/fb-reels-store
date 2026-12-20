@@ -279,6 +279,9 @@ def main():
     status = load_json(STATUS, {"items": {}, "last_run": 0})
     items = queue.get("items", [])
     now = time.time()
+    # Stamped before any work so the failure-report step can tell this run's failures from
+    # older ones. last_run is only written at the end of the run, which is too late for it.
+    status["run_started"] = int(now)
     todo = select_todo(items, now, queue.get("kind") or queue.get("batch"))
     run_seconds = max([PROFILES[k]["run_seconds"] for _, k in todo] or [PROFILES["reels"]["run_seconds"]])
     kinds = {}
